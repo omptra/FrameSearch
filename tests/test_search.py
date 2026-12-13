@@ -2,7 +2,7 @@ import math
 import json
 import unittest
 
-from search import CATALOGUE, build_index, indexed_search, rank_tfidf, search, tokenize
+from search import CATALOGUE, build_index, indexed_search, rank_bm25, rank_tfidf, search, tokenize
 
 
 class KeywordTests(unittest.TestCase):
@@ -69,3 +69,36 @@ class KeywordTests(unittest.TestCase):
             actual = rank_tfidf(self.products, index, term)
             self.assertCountEqual([p["id"] for p in expected],
                                   [p["id"] for p, _ in actual])
+
+    def test_bm25_repetition_without_length_penalty(self):
+        ranked = rank_bm25(self.products, build_index(self.products), "black", b=0)
+        weight = math.log(46 / 12.5)
+        self.assertAlmostEqual(ranked[0][1], weight * 3 * 2.2 / 4.2)
+        self.assertAlmostEqual(ranked[-1][1], weight)
+
+    def test_bm25_length_effect_and_stable_ties(self):
+        base = self.products[0]
+        pair = [dict(base, rim_type="full_rim"), dict(base, rim_type="rimless")]
+        index = build_index(pair)
+        ranked = rank_bm25(pair, index, "brown")
+        self.assertIs(ranked[0][0], pair[1])
+        self.assertGreater(ranked[0][1], ranked[1][1])
+        for settings in ({"b": 0}, {"k1": 0}):
+            tied = rank_bm25(pair, index, "brown", **settings)
+            self.assertIs(tied[0][0], pair[0])
+            self.assertEqual(tied[0][1], tied[1][1])
+
+    def test_bm25_invalid_parameters(self):
+        for settings in ({"k1": -1}, {"k1": math.inf}, {"b": 1.1}, {"b": math.nan}):
+            with self.assertRaises(ValueError):
+                rank_bm25([], {}, "round", **settings)
+
+    def test_bm25_candidates(self):
+        index = build_index(self.products)
+        self.assertEqual(rank_bm25([], {}, "brown"), [])
+        cases = json.loads(CATALOGUE.with_name("queries.json").read_text())
+        for case in cases:
+            query = case["query"]
+            expected = indexed_search(self.products, index, query)
+            ranked = rank_bm25(self.products, index, query)
+            self.assertCountEqual([p for p, _ in ranked], expected)

@@ -29,3 +29,18 @@ Use raw term frequency across searchable fields. For each distinct query word, m
 For “black”, 12 of 45 available products match. FS002 repeats the word in the name, description and primary color, scoring 3 × ln(45/12) ≈ 3.965. FS007 mentions it only as an accent, scoring 1.322. For “brown”, all nine matches have three occurrences and score 4.828.
 
 This apparent preference for primary colors depends on duplicated catalogue wording. Changing a description can change the score without changing the frame. The exact-set checks cannot measure ranking quality. Collect graded judgments before comparing ranking methods.
+
+## BM25 experiment
+
+Keep the exact candidate set. For each unique query word, let f be its frequency in a record, L the record length divided by mean available record length, N the available count and df the number of available records containing the word. Sum these contributions.
+
+```text
+weight = ln(1 + (N - df + 0.5) / (df + 0.5))
+contribution = weight × f × (k1 + 1) / (f + k1 × (1 - b + b × L))
+```
+
+With b set to zero and k1 at 1.2, three mentions of “black” earn 1.57 times the contribution of one mention. Raw TF-IDF gives a factor of three. With length held fixed, the frequency multiplier approaches 2.2 as repetitions increase.
+
+All nine “brown” results tie at b = 0. At b = 0.75, FS015 scores 2.519 and FS001 scores 2.486. The single token “rimless” takes less space than “full_rim”, which splits into two. That difference has no obvious bearing on color relevance. Keep catalogue order as the default until graded judgments support a change.
+
+This educational implementation recomputes record lengths per query. Cache lengths at index construction before evaluating repeated-query performance.

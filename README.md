@@ -42,3 +42,13 @@ python search.py --rank tfidf brown
 ```
 
 The leading number in ranked mode is a score for this query. Higher scores appear first. Catalogue order breaks ties. See [the scoring example](docs/EVALUATION.md) for why all brown frames tie.
+
+## Experiment with BM25
+
+```sh
+python search.py --rank bm25 --b 0 black
+python search.py --rank bm25 --b 0 brown
+python search.py --rank bm25 brown
+```
+
+Use `--k1` (default 1.2) to control how much repetition helps. At zero, each matched term contributes its rarity weight just once. Use `--b` (default 0.75) to adjust length normalization from zero to one. Compare the order within each run. The scores have different scales across ranking methods.

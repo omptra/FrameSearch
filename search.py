@@ -82,12 +82,46 @@ def rank_tfidf(products: list[dict], index: Index, query: str) -> list[tuple[dic
     return sorted(ranked, key=lambda pair: pair[1], reverse=True)
 
 
+def rank_bm25(products: list[dict], index: Index, query: str, *,
+              k1: float = 1.2, b: float = 0.75) -> list[tuple[dict, float]]:
+    """Apply BM25 to the same eligible products as the exact keyword scan."""
+    if not math.isfinite(k1) or k1 < 0 or not 0 <= b <= 1:
+        raise ValueError("k1 must be finite and nonnegative, and b must be between 0 and 1")
+    matches = indexed_search(products, index, query)
+    if not matches:
+        return []
+
+    lengths = [len(product_tokens(p)) for p in products if p["available"]]
+    total = len(lengths)
+    average = sum(lengths) / total
+    weights = {}
+    for term in sorted(query_terms(query)):
+        df = len(index[term])
+        weights[term] = math.log1p((total - df + 0.5) / (df + 0.5))
+
+    ranked = []
+    for product in matches:
+        words = product_tokens(product)
+        counts = Counter(words)
+        penalty = k1 * (1 - b + b * len(words) / average)
+        score = 0.0
+        for term, weight in weights.items():
+            frequency = counts[term]
+            score += weight * (frequency * (k1 + 1) / (frequency + penalty))
+        ranked.append((product, score))
+    return sorted(ranked, key=lambda pair: pair[1], reverse=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Match all keywords in available frames.")
     parser.add_argument("query", nargs="+")
     parser.add_argument("--explain", action="store_true", help="show each keyword's product IDs")
-    parser.add_argument("--rank", choices=["catalogue", "tfidf"], default="catalogue")
+    parser.add_argument("--rank", choices=["catalogue", "tfidf", "bm25"], default="catalogue")
+    parser.add_argument("--k1", type=float, help="BM25 repetition parameter (default 1.2)")
+    parser.add_argument("--b", type=float, help="BM25 length normalization (default 0.75)")
     args = parser.parse_args()
+    if args.rank != "bm25" and (args.k1 is not None or args.b is not None):
+        parser.error("--k1 and --b require --rank bm25")
     query = " ".join(args.query)
     products = json.loads(CATALOGUE.read_text())
     index = build_index(products)
@@ -95,7 +129,14 @@ def main() -> None:
         for term in sorted(query_terms(query)):
             ids = [products[i]["id"] for i in sorted(index.get(term, set()))]
             print(f"{term}: {', '.join(ids) or '(none)'}")
-    if args.rank == "tfidf":
+    if args.rank == "bm25":
+        try:
+            results = rank_bm25(products, index, query,
+                                k1=1.2 if args.k1 is None else args.k1,
+                                b=0.75 if args.b is None else args.b)
+        except ValueError as error:
+            parser.error(str(error))
+    elif args.rank == "tfidf":
         results = rank_tfidf(products, index, query)
     else:
         results = [(p, None) for p in indexed_search(products, index, query)]
