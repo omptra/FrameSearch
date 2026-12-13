@@ -50,3 +50,7 @@ This educational implementation recomputes record lengths per query. Cache lengt
 Run `python evaluate.py`. The separate color judgments cover black, gold and brown. Assume the shopper prefers the primary color (grade 2) over accents (1). Other products receive 0. Precision and recall at five and full-list reciprocal rank count only primary matches. Precision always divides by five. NDCG at five uses both grades with exponential gain. Each query has equal weight.
 
 Catalogue order scored 0.771 mean NDCG@5. Both rankers scored 1.000. Primary colors recur in the generated descriptions, so this small diagnostic favors repetition. It cannot establish general relevance or justify choosing a default.
+
+## Price caps
+
+The raw Q01–Q18 comparison now matches 11 exact sets. Q01, Q02, Q14 and Q18 gained correct results. Q07 now applies the strict cap and still returns no matches. The price parser supports one trailing whole-rupee cap.

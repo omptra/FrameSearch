@@ -31,7 +31,7 @@ python search.py brown round
 python search.py "cat-eye pink"
 ```
 
-The indexed search requires every distinct keyword, skips unavailable items and preserves catalogue order. It ignores “frame”, “frames” and “glasses”. Run `python search.py --explain "silver aviators"` to see which IDs match each word. A small alias table maps known plurals to the same tokens as their singular forms. Use descriptive keywords only. The baseline rejects digits and common exclusions and has no general constraint parser.
+The indexed search requires every distinct keyword, skips unavailable items and preserves catalogue order. It ignores “frame”, “frames” and “glasses”. Run `python search.py --explain "silver aviators"` to see which IDs match each word. A small alias table maps known plurals to the same tokens as their singular forms.
 
 ## Compare ranking with catalogue order
 
@@ -54,3 +54,12 @@ python search.py --rank bm25 brown
 Use `--k1` (default 1.2) to control how much repetition helps. At zero, each matched term contributes its rarity weight just once. Use `--b` (default 0.75) to adjust length normalization from zero to one. Compare the order within each run. The scores have different scales across ranking methods.
 
 Run `python evaluate.py` to compare all three orderings on the [synthetic color benchmark](docs/EVALUATION.md).
+
+## Filter by price
+
+```sh
+python search.py --explain "round under ₹2,000"
+python search.py --rank bm25 "round up to ₹2,000"
+```
+
+End the query with one whole-rupee cap. “Under” and “below” exclude the limit. “Up to” and “₹2,000 or less” include it. All ranking modes filter before scoring. Price-only queries keep catalogue order. Weight limits, ranges and conversational changes are unsupported.

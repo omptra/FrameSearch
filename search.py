@@ -4,6 +4,7 @@ import json
 import math
 import re
 from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 
 CATALOGUE = Path(__file__).parent / "data" / "products.json"
@@ -27,11 +28,39 @@ def tokenize(text: str) -> set[str]:
     return set(tokens(text))
 
 
-def query_terms(query: str) -> set[str]:
-    terms = tokenize(query) - {"frame", "glasses"}
-    if re.search(r"[\d₹<>]", query) or terms & {"no", "not", "without", "exclude"}:
-        return set()
-    return terms
+@dataclass
+class Query:
+    terms: set[str]
+    max_inr: int | None = None
+
+    def accepts(self, product: dict) -> bool:
+        return product["available"] and (
+            self.max_inr is None or product["price_inr"] <= self.max_inr
+        )
+
+
+AMOUNT = r"(?:₹|rs\.?|inr)?\s*(\d{1,3}(?:,\d{3})+|\d{1,9})(?:\s+rupees)?"
+CAP = re.compile(r"\b(under|below|up\s+to)\s+" + AMOUNT + r"$")
+OR_LESS = re.compile(r"(?:^|\s)(?:for\s+)?" + AMOUNT + r"\s+or\s+less$")
+
+
+def parse_query(query: str) -> Query:
+    text = query.casefold().strip()
+    cap = CAP.search(text)
+    match = cap or OR_LESS.search(text)
+    maximum = None
+    if match:
+        amount = match.groups()[-1].replace(",", "")
+        if len(amount) > 9:
+            return Query(set())
+        # Catalogue prices are whole rupees, so under 2000 means at most 1999.
+        strict = cap is not None and cap[1] in {"under", "below"}
+        maximum = int(amount) - int(strict)
+        text = text[:match.start()]
+    terms = tokenize(text) - {"frame", "glasses", "anything"}
+    if re.search(r"[\d₹<>]", text) or terms & {"no", "not", "without", "exclude"}:
+        return Query(set())
+    return Query(terms, maximum)
 
 
 def product_tokens(product: dict) -> list[str]:
@@ -40,10 +69,10 @@ def product_tokens(product: dict) -> list[str]:
 
 def search(products: list[dict], query: str) -> list[dict]:
     """Reference scan for checking the index."""
-    terms = query_terms(query)
-    if not terms:
+    parsed = parse_query(query)
+    if not parsed.terms and parsed.max_inr is None:
         return []
-    return [p for p in products if p["available"] and terms <= set(product_tokens(p))]
+    return [p for p in products if parsed.accepts(p) and parsed.terms <= set(product_tokens(p))]
 
 
 def build_index(products: list[dict]) -> Index:
@@ -57,13 +86,14 @@ def build_index(products: list[dict]) -> Index:
 
 
 def indexed_search(products: list[dict], index: Index, query: str) -> list[dict]:
-    postings = [index.get(term, set()) for term in query_terms(query)]
-    if not postings:
-        return []
+    parsed = parse_query(query)
+    if not parsed.terms:
+        return [] if parsed.max_inr is None else [p for p in products if parsed.accepts(p)]
+    postings = [index.get(term, set()) for term in parsed.terms]
     postings.sort(key=len)
     # intersection creates a new set, preserving the index for future queries.
     positions = set.intersection(*postings)
-    return [products[i] for i in sorted(positions)]
+    return [products[i] for i in sorted(positions) if parsed.accepts(products[i])]
 
 
 def rank_tfidf(products: list[dict], index: Index, query: str) -> list[tuple[dict, float]]:
@@ -73,7 +103,7 @@ def rank_tfidf(products: list[dict], index: Index, query: str) -> list[tuple[dic
         return []
     total = sum(p["available"] for p in products)
     weights = {term: math.log(total / len(index[term]))
-               for term in sorted(query_terms(query))}
+               for term in sorted(parse_query(query).terms)}
     ranked = []
     for product in matches:
         counts = Counter(product_tokens(product))
@@ -95,7 +125,7 @@ def rank_bm25(products: list[dict], index: Index, query: str, *,
     total = len(lengths)
     average = sum(lengths) / total
     weights = {}
-    for term in sorted(query_terms(query)):
+    for term in sorted(parse_query(query).terms):
         df = len(index[term])
         weights[term] = math.log1p((total - df + 0.5) / (df + 0.5))
 
@@ -126,7 +156,10 @@ def main() -> None:
     products = json.loads(CATALOGUE.read_text())
     index = build_index(products)
     if args.explain:
-        for term in sorted(query_terms(query)):
+        parsed = parse_query(query)
+        if parsed.max_inr is not None:
+            print(f"Maximum price: ₹{parsed.max_inr}")
+        for term in sorted(parsed.terms):
             ids = [products[i]["id"] for i in sorted(index.get(term, set()))]
             print(f"{term}: {', '.join(ids) or '(none)'}")
     if args.rank == "bm25":
@@ -141,7 +174,7 @@ def main() -> None:
     else:
         results = [(p, None) for p in indexed_search(products, index, query)]
     if not results:
-        print("No keyword matches. Numeric filters and exclusions are unsupported.")
+        print("No matches or unsupported query.")
     for item, score in results:
         prefix = "" if score is None else f"{score:.3f}  "
         print(f"{prefix}{item['id']}  {item['name']}  {item['description']}  ₹{item['price_inr']}")

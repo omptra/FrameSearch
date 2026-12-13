@@ -59,7 +59,7 @@ class KeywordTests(unittest.TestCase):
         self.assertEqual([p["id"] for p, _ in ranked], ["FS001", "FS039"])
         for _, score in ranked:
             self.assertAlmostEqual(score, 5 * math.log(45 / 9))
-        for query in ("", "round unknown", "round under 2000"):
+        for query in ("", "round unknown", "round under 2000 grams"):
             self.assertEqual(rank_tfidf(self.products, index, query), [])
 
     def test_ranking_preserves_candidates(self):
@@ -102,3 +102,23 @@ class KeywordTests(unittest.TestCase):
             expected = indexed_search(self.products, index, query)
             ranked = rank_bm25(self.products, index, query)
             self.assertCountEqual([p for p, _ in ranked], expected)
+
+    def test_price_cases_across_rankers(self):
+        index = build_index(self.products)
+        cases = json.loads(CATALOGUE.with_name("queries.json").read_text())
+        for case in cases:
+            if case["id"] not in {"Q01", "Q02", "Q07", "Q14", "Q18"}:
+                continue
+            query = case["query"]
+            for rank in (rank_tfidf, rank_bm25):
+                with self.subTest(query=query, rank=rank.__name__):
+                    actual = [p["id"] for p, _ in rank(self.products, index, query)]
+                    self.assertCountEqual(actual, case["relevant_ids"])
+
+    def test_price_only_and_invalid_inputs(self):
+        index = build_index(self.products)
+        expected = [p for p in self.products if p["available"] and p["price_inr"] == 999]
+        for query in ("under 1000", "up to Rs. 999", "₹999 or less"):
+            self.assertEqual(indexed_search(self.products, index, query), expected)
+        for query in ("under 1,00", "under 13 grams", "under 1000.50", "under 1500 under 2000"):
+            self.assertEqual(indexed_search(self.products, index, query), [])
