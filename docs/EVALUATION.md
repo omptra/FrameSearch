@@ -21,3 +21,11 @@ Passing each raw query Q01–Q18 independently to search and comparing unordered
 ## Normalized keyword search
 
 With the same exact-set check, seven of eighteen queries matched. Q13 now finds FS029 because “aviators” maps to “aviator”. The scan and index return identical ordered results on all 22 queries. The gain comes from normalization. No latency comparison has been made.
+
+## TF-IDF experiment
+
+Use raw term frequency across searchable fields. For each distinct query word, multiply its occurrence count in the product by ln(available products / available products containing the word). Sum those contributions over the query. Only products matching every term qualify.
+
+For “black”, 12 of 45 available products match. FS002 repeats the word in the name, description and primary color, scoring 3 × ln(45/12) ≈ 3.965. FS007 mentions it only as an accent, scoring 1.322. For “brown”, all nine matches have three occurrences and score 4.828.
+
+This apparent preference for primary colors depends on duplicated catalogue wording. Changing a description can change the score without changing the frame. The exact-set checks cannot measure ranking quality. Collect graded judgments before comparing ranking methods.

@@ -1,7 +1,8 @@
+import math
 import json
 import unittest
 
-from search import CATALOGUE, build_index, indexed_search, search, tokenize
+from search import CATALOGUE, build_index, indexed_search, rank_tfidf, search, tokenize
 
 
 class KeywordTests(unittest.TestCase):
@@ -43,3 +44,28 @@ class KeywordTests(unittest.TestCase):
             with self.subTest(query=query):
                 self.assertEqual(indexed_search(self.products, index, query),
                                  search(self.products, query))
+
+    def test_tfidf_counts_fields_and_excludes_unavailable(self):
+        ranked = rank_tfidf(self.products, build_index(self.products), "black black")
+        self.assertEqual(len(ranked), 12)
+        self.assertEqual(ranked[0][0]["id"], "FS002")
+        self.assertAlmostEqual(ranked[0][1], 3 * math.log(45 / 12))
+        self.assertEqual(ranked[5][0]["id"], "FS007")
+        self.assertAlmostEqual(ranked[5][1], math.log(45 / 12))
+
+    def test_tfidf_ties_and_unknown_terms(self):
+        index = build_index(self.products)
+        ranked = rank_tfidf(self.products, index, "brown round")
+        self.assertEqual([p["id"] for p, _ in ranked], ["FS001", "FS039"])
+        for _, score in ranked:
+            self.assertAlmostEqual(score, 5 * math.log(45 / 9))
+        for query in ("", "round unknown", "round under 2000"):
+            self.assertEqual(rank_tfidf(self.products, index, query), [])
+
+    def test_ranking_preserves_candidates(self):
+        index = build_index(self.products)
+        for term in index:
+            expected = indexed_search(self.products, index, term)
+            actual = rank_tfidf(self.products, index, term)
+            self.assertCountEqual([p["id"] for p in expected],
+                                  [p["id"] for p, _ in actual])
