@@ -47,6 +47,29 @@ The camera accepts still PNG, JPEG and WebP files up to 5 MB and 12 megapixels. 
 
 ## How retrieval works
 
+In **Auto** mode, FrameSearch chooses a retrieval path based on the input. If no frames satisfy the hard constraints, the search returns an empty result.
+
+```mermaid
+flowchart TD
+    A["Search or follow-up"] --> B["FastAPI · Resolve conversation history"]
+    B --> C["Apply availability, constraints and known keywords"]
+    D[("Catalogue and keyword index")] --> C
+    C --> E{"Eligible frames?"}
+    E -->|No| F["No matches"]
+    E -->|Yes| G{"Search input"}
+    G -->|Text| H["BM25 keyword search"]
+    H -->|Matches| R["Apply soft preferences"]
+    H -->|No exact match| I["MiniLM plus any known keywords"]
+    I --> R
+    G -->|Photo| J["CLIP image similarity"]
+    J --> R
+    G -->|Photo and text| K["Fuse CLIP, MiniLM and keyword ranks"]
+    K --> R
+    G -->|Filters only| R
+    R --> L["Apply UI filters, sort and paginate"]
+    L --> M["Browse frames and open 3D previews"]
+```
+
 1. **Parse and filter.** [search.py](search.py) recognizes price and weight limits, color exclusions and preferences. Follow-ups can replace a budget or primary color.
 2. **Select a search method.** [engine.py](engine.py) tries BM25 for text and can fall back to hybrid search when exact keywords miss. A reference photo activates visual retrieval. Open **How results were selected** to inspect the route.
 3. **Compare and rank.** [MiniLM](semantic.py) embeds text and [CLIP](visual.py) embeds images and text. Each model compares normalized vectors in its own space. Reciprocal rank fusion combines ranked lists. Soft preferences reorder eligible results.
