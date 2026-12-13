@@ -52,3 +52,5 @@ python search.py --rank bm25 brown
 ```
 
 Use `--k1` (default 1.2) to control how much repetition helps. At zero, each matched term contributes its rarity weight just once. Use `--b` (default 0.75) to adjust length normalization from zero to one. Compare the order within each run. The scores have different scales across ranking methods.
+
+Run `python evaluate.py` to compare all three orderings on the [synthetic color benchmark](docs/EVALUATION.md).

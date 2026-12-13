@@ -1,0 +1,14 @@
+{
+  "black": {
+    "primary": ["FS002", "FS018", "FS034", "FS036", "FS050"],
+    "accent": ["FS007", "FS014", "FS016", "FS023", "FS030", "FS039", "FS041"]
+  },
+  "gold": {
+    "primary": ["FS014", "FS016", "FS030"],
+    "accent": ["FS004", "FS006", "FS020", "FS022", "FS038"]
+  },
+  "brown": {
+    "primary": ["FS001", "FS007", "FS015", "FS017", "FS023", "FS033", "FS039", "FS041", "FS049"],
+    "accent": []
+  }
+}

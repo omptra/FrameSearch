@@ -44,3 +44,9 @@ With b set to zero and k1 at 1.2, three mentions of “black” earn 1.57 times 
 All nine “brown” results tie at b = 0. At b = 0.75, FS015 scores 2.519 and FS001 scores 2.486. The single token “rimless” takes less space than “full_rim”, which splits into two. That difference has no obvious bearing on color relevance. Keep catalogue order as the default until graded judgments support a change.
 
 This educational implementation recomputes record lengths per query. Cache lengths at index construction before evaluating repeated-query performance.
+
+## Synthetic color benchmark
+
+Run `python evaluate.py`. The separate color judgments cover black, gold and brown. Assume the shopper prefers the primary color (grade 2) over accents (1). Other products receive 0. Precision and recall at five and full-list reciprocal rank count only primary matches. Precision always divides by five. NDCG at five uses both grades with exponential gain. Each query has equal weight.
+
+Catalogue order scored 0.771 mean NDCG@5. Both rankers scored 1.000. Primary colors recur in the generated descriptions, so this small diagnostic favors repetition. It cannot establish general relevance or justify choosing a default.
