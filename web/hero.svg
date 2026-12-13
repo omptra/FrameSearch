@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340">
+<defs><linearGradient id="glass" x2="0" y2="1"><stop stop-color="#172e60"/><stop offset="1" stop-color="#779ede" stop-opacity=".7"/></linearGradient>
+<g id="lens"><path d="M25 58Q200 14 368 64Q390 284 224 291Q52 310 25 58Z" fill="url(#glass)" stroke="#0d1530" stroke-width="25"/><path d="M35 75h24" stroke="#ffc83c" stroke-width="7"/></g></defs>
+<path d="M360 100Q400 70 440 100" stroke="#0d1530" fill="none" stroke-width="25"/>
+<use href="#lens"/><use href="#lens" transform="translate(800 0) scale(-1 1)"/>
+</svg>

@@ -1,74 +1,88 @@
 # FrameSearch
 
-An independent learning project exploring eyewear search. The first milestone is a controlled catalogue and a set of questions that a future search engine should answer.
+Search eyewear by description or reference photo, refine the results in conversation, and rotate a frame in 3D. FrameSearch runs locally and lets you compare keyword, semantic, and visual retrieval on the same catalogue.
 
-## Start here
+![FrameSearch home screen with interactive blue glasses, color swatches and a search bar](docs/preview.jpg)
 
-With Python 3.10 or newer, run from the project root.
+[Search experiments](docs/SEARCH.md) · [Architecture](docs/ARCHITECTURE.md) · [Evaluation](docs/EVALUATION.md) · [Roadmap](docs/ROADMAP.md)
+
+## Try it in a terminal
+
+The keyword search needs only Python 3.12 and the files in this repository.
 
 ```sh
-python3 -m unittest discover -s tests -v
+git clone https://github.com/omptra/FrameSearch.git
+cd FrameSearch
+python3.12 search.py --explain "round under ₹2,000"
+python3.12 search.py --explain "round up to ₹2,000"
 ```
 
-No packages, credentials or model downloads are required. The tests check data consistency. Separate keyword tests exercise the linear scan.
+Look for **FS003**. It costs exactly ₹2,000, so it appears only in the second search. The parser applies the price limit before ranking.
 
-## Try a boundary case
+## Run the web app
 
-Compare Q01 and Q02 in [the queries](data/queries.json). Then find FS003 in [the catalogue](data/products.json). This round frame costs exactly ₹2,000. Changing “under” to “up to” admits one additional frame. A keyword search that drops both phrases loses that distinction.
-
-All 50 products are fictional. The 22 examples include follow-ups, unavailable products, ambiguous preferences and empty answers.
-
-- [Product schema and design](docs/ARCHITECTURE.md)
-- [Evaluation methodology](docs/EVALUATION.md)
-- [Development roadmap](docs/ROADMAP.md)
-
-## Run the keyword baseline
+Tested on x86-64 Linux with Python 3.12, Cairo, Bash, curl and sha256sum. Run these commands from the repository root. The first setup downloads quantized MiniLM and CLIP models, verifies their checksums and builds the Studio index. Indexing takes several minutes on CPU.
 
 ```sh
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
-python search.py brown round
-python search.py "cat-eye pink"
+python -m pip install -r requirements.txt
+bash setup_model.sh
+bash setup_clip.sh
+python studio_vectors.py
+python -m uvicorn api:app --host 127.0.0.1 --port 8621
 ```
 
-The indexed search requires every distinct keyword, skips unavailable items and preserves catalogue order. It ignores “frame”, “frames” and “glasses”. Run `python search.py --explain "silver aviators"` to see which IDs match each word. A small alias table maps known plurals to the same tokens as their singular forms.
+Open **[FrameSearch on localhost](http://127.0.0.1:8621/)**. On subsequent runs, activate the environment and run just the Uvicorn command. Search runs locally without API keys.
 
-## Compare ranking with catalogue order
+| Try this | What to look for |
+| --- | --- |
+| Search `round up to 2000`, then `only black`, then `raise budget to 2500` | The shape and color stay active when the budget changes. |
+| Search `under 1500, preferably pink` | Pink frames rank first. Other colors remain eligible within budget. |
+| Choose **Find similar** or upload a photo | CLIP compares the reference with catalogue illustrations. |
+| Open a product and choose **View in 3D** | Drag to rotate, use the arrow keys or press Home to reset. |
+| Select the heart on a frame | Saved frames persist in that browser and origin. |
+
+The camera accepts still PNG, JPEG and WebP files up to 5 MB and 12 megapixels. The app processes uploads in memory. The 3D previews are approximate and cannot predict fit. Browsers without WebGL 2 show a static illustration.
+
+## How retrieval works
+
+1. **Parse and filter.** [search.py](search.py) recognizes price and weight limits, color exclusions and preferences. Follow-ups can replace a budget or primary color.
+2. **Select a search method.** [engine.py](engine.py) tries BM25 for text and can fall back to hybrid search when exact keywords miss. A reference photo activates visual retrieval. Open **How results were selected** to inspect the route.
+3. **Compare and rank.** [MiniLM](semantic.py) embeds text and [CLIP](visual.py) embeds images and text. Each model compares normalized vectors in its own space. Reciprocal rank fusion combines ranked lists. Soft preferences reorder eligible results.
+4. **Explore.** [FastAPI](api.py) serves the catalogue and a [JavaScript frontend](web/) with filters, sorting, pagination and a Three.js viewer.
+
+## Data and limitations
+
+Both catalogues are **synthetic**. Prices, stock, product names and dimensions are fictional. The repository contains no retailer photos or scraped listings.
+
+| Catalogue | Contents | Used by |
+| --- | --- | --- |
+| [Studio CSV](data/studio.csv) | 1,000 styles × 5 colors × 2 sizes = 10,000 variants | Web default, CLI with `--studio` |
+| [Original catalogue](data/products.json) | 50 products and [22 development queries](data/queries.json) | CLI default and regression tests |
+
+The two sizes share an illustration and vectors. Running `python catalogue.py` replaces the CSV using a fixed seed. Rebuild vectors with `python studio_vectors.py` after changing the catalogue or renderer. Model files and indexes stay in the ignored virtual environment.
+
+All four retrieval modes matched the expected sets for 18 exact development cases with conversation history. The other four queries have illustrative preferences. These checks do not establish relevance on real photos or unseen queries. See [benchmark results and known failures](docs/EVALUATION.md).
+
+## Development
+
+With the virtual environment active and both models installed, run the following from the project root.
 
 ```sh
-python search.py black
-python search.py --rank tfidf --explain black
-python search.py --rank tfidf brown
+python -m unittest discover -s tests
+python evaluate.py
+python benchmark.py
 ```
 
-The leading number in ranked mode is a score for this query. Higher scores appear first. Catalogue order breaks ties. See [the scoring example](docs/EVALUATION.md) for why all brown frames tie.
+**VS Code Live Server** is optional. Open the repository folder, start the **FrameSearch API** task if Uvicorn is stopped, then open `web/index.html` and click **Go Live**. The preview on [port 5500](http://127.0.0.1:5500/) uses the backend on port 8621. Restart the API after Python changes.
 
-## Experiment with BM25
+For desktop, mobile and WebGL smoke tests, keep the API running and use a second terminal with the environment activated and Google Chrome installed.
 
 ```sh
-python search.py --rank bm25 --b 0 black
-python search.py --rank bm25 --b 0 brown
-python search.py --rank bm25 brown
+python -m pip install playwright==1.66.0
+python tests/browser_smoke.py
+python tests/webgl_smoke.py
 ```
 
-Use `--k1` (default 1.2) to control how much repetition helps. At zero, each matched term contributes its rarity weight just once. Use `--b` (default 0.75) to adjust length normalization from zero to one. Compare the order within each run. The scores have different scales across ranking methods.
-
-Run `python evaluate.py` to compare all three orderings on the [synthetic color benchmark](docs/EVALUATION.md).
-
-## Filter by price
-
-```sh
-python search.py --explain "round under ₹2,000"
-python search.py --rank bm25 "round up to ₹2,000"
-```
-
-End the query with one whole-rupee cap. “Under” and “below” exclude the limit. “Up to” and “₹2,000 or less” include it. All ranking modes filter before scoring. Price-only queries keep catalogue order. Ranges and conversational changes are unsupported.
-
-## Combine attributes
-
-```sh
-python search.py --explain "titanium under 13 grams and under ₹1500 without black"
-python search.py "gold accents on green frames"
-```
-
-Add one trailing weight limit (g or grams), one price cap and one color exclusion in any order. “Under” and “below” are strict. “Up to” includes the boundary. Exclusions check both colors. The accents pattern specifies which color goes where. Rectangular and rectangle match the same keyword, as do gray and grey.
+Set `FRAMESEARCH_URL=http://127.0.0.1:5500` to test Live Server instead. Three.js, DM Sans and Caveat are bundled with their licenses in [web/vendor](web/vendor/).

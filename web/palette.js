@@ -1,0 +1,22 @@
+export const palette = {
+  "black": "#191c25",
+  "brown": "#673d2b",
+  "blue": "#245da1",
+  "grey": "#717981",
+  "green": "#23624a",
+  "gold": "#b28743",
+  "silver": "#879499",
+  "red": "#a02938",
+  "pink": "#d9789b",
+  "purple": "#6a428e",
+  "teal": "#00777a",
+  "amber": "#c67b22",
+  "navy": "#1a3058",
+  "white": "#d7d6cb",
+  "olive": "#737537",
+  "burgundy": "#752237",
+  "orange": "#db6134",
+  "champagne": "#c6a377",
+  "coral": "#db665c",
+  "bronze": "#996034"
+}

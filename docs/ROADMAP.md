@@ -1,9 +1,16 @@
 # Development roadmap
 
-1. **Catalogue and judgments.** Validate synthetic records and example answers with the Python standard library.
-2. **Keyword baseline (in progress).** The scan and inverted index agree on the example queries. Raw TF-IDF and BM25 are available. Collect graded judgments before choosing a default ranker.
-3. **Constraints.** Parse price boundaries, colors and exclusions. Check exact sets and empty answers before adding soft preferences.
-4. **Visual retrieval.** Collect permitted images and human judgments. Compare pretrained image-text embeddings with keyword retrieval. Start with exact similarity and measure whether indexing is needed.
-5. **Hybrid search.** Fuse ranked lists by reciprocal rank. Inspect cases where the combined list loses good matches. Recheck hard constraints.
-6. **Interface and conversation.** Expose the tested pipeline through an API and UI. Track refinements explicitly and test budget overrides with Q02–Q04.
-7. **Agentic experiments.** Identify cases requiring dynamic tool selection. Compare against fixed workflows on success, latency and cost before adopting an agent.
+## Local prototype
+
+- Synthetic catalogue, keyword scan, inverted index, TF-IDF and BM25.
+- Structured constraints, soft preferences and controlled follow-up phrases.
+- MiniLM text similarity, CLIP image retrieval and reciprocal rank fusion.
+- FastAPI, local web interface, reference photos and traceable automatic routing.
+- Development benchmarks and desktop and mobile browser smoke tests.
+
+## Evidence needed next
+
+1. Source licensed photos of real frames, record their provenance and map them to verified attributes. Keep the synthetic cases for regression tests.
+2. Label unseen text and reference-image queries independently. Measure ranking quality, empty results and constraint violations separately.
+3. Inspect errors where fixed routing fails. Test a planning agent only if cases need dynamic tool selection. Compare it to Auto on task success, latency and cost.
+4. Revisit storage and vector indexing when catalogue scale or observed timing warrants it.

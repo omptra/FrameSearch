@@ -58,3 +58,40 @@ The raw Q01–Q18 comparison now matches 11 exact sets. Q01, Q02, Q14 and Q18 ga
 ## Attribute filters
 
 The raw Q01–Q18 comparison matches 16 exact sets after adding gram limits, exclusions, accent roles and aliases. Q03 and Q04 require prior context. This measures coverage on development examples only.
+
+## Session evaluation
+
+With previous turns supplied, all 18 exact development cases match. Q03 narrows Q02 to FS002. Q04 adds FS036 when the budget increases. Run `python -m unittest discover -s tests` to reproduce this check. The four subjective cases are excluded.
+
+## Soft preferences
+
+Q19–Q22 are development examples. The listed products appear first in the supplied order on all four. Other products are unjudged, so this check does not establish general ranking quality.
+
+The CLI assigns two points for a preferred shape or primary color, one for neighboring shapes, one each for matching shade and transparency, and zero to one for low weight (linear from 30 g to 10 g, clipped). These are hand-set assumptions. “Light oval” means low weight here. “Slightly transparent” maps to translucent. Only explicitly recognized phrases are supported.
+
+## Semantic diagnostic
+
+The optional text ranker uses quantized all-MiniLM-L6-v2, masked mean pooling and normalized 384-dimensional vectors. Product vectors are cached within the process. Test “circular glasses under 2000” against the keyword baseline. The scan found no matches. Semantic retrieval returned eligible candidates, but only the third of its first five had shape round. This is a known failure on the synthetic catalogue. This case exercises MiniLM alone.
+
+## Hybrid ranking
+
+Each ranking contributes 1 / (60 + position), starting at position one. Tied scores share their first position. For “vintage titanium under 1500 without black”, full-query BM25 found no results. MiniLM ranked FS038 then FS012. Hybrid ranked FS038 then FS013. No vintage labels exist to judge which is better.
+
+## Local routing benchmark
+
+Run `.venv/bin/python benchmark.py` with the models installed. The table records one CPU run on the synthetic catalogue. Each mode warmed up before three repetitions of 18 contextual exact cases and four extra probes. Times cover 66 in-process retrieval calls per mode and exclude startup, HTTP and browser rendering.
+
+| Mode | Exact sets | Nonempty probes | p50 ms | p95 ms |
+|---|---:|---:|---:|---:|
+| Keywords | 18/18 | 0/4 | 0.39 | 0.93 |
+| Hybrid | 18/18 | 3/4 | 3.16 | 3.66 |
+| Multimodal | 18/18 | 3/4 | 12.49 | 29.63 |
+| Auto | 18/18 | 3/4 | 1.10 | 2.97 |
+
+One probe has no affordable items. All probe results respected the price caps. Coverage alone says nothing about styling accuracy. The exact cases share eligibility rules across modes. No independent test set or human grades exist yet.
+
+The CLIP self-match test retrieved FS001 first from its own illustration. For the unfiltered CLIP text prompt “round brown”, none of the first three illustrations were round. The web app enforces recognized catalogue words before visual ranking. Collect permitted product photos and independent judgments before claiming real-world performance.
+
+## Studio validation
+
+The 18 exact cases and four preference examples remain tied to the original catalogue. Studio tests check deterministic generation, compatible attributes, sizes, eligibility, pagination, vector dimensions and an image self-match. A search for the same frame image can match either size. No independent relevance labels exist for Studio.

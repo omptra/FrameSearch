@@ -1,0 +1,7 @@
+{
+  "liveServer.settings.root": "/web",
+  "liveServer.settings.host": "127.0.0.1",
+  "liveServer.settings.useLocalIp": false,
+  "liveServer.settings.port": 5500,
+  "liveServer.settings.ignoreFiles": ["**/.venv/**", "**/data/**", "**/.git/**"]
+}
