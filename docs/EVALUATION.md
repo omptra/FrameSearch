@@ -17,3 +17,7 @@ Freeze catalogue and query versions across keyword, semantic and hybrid runs. Ad
 ## First keyword scan
 
 Passing each raw query Q01–Q18 independently to search and comparing unordered ID sets yielded six exact sets. Q05, Q11, Q12 and Q16 returned the expected products. Q06 and Q07 matched empty sets, but Q07 only did so because digits are unsupported. This is a diagnostic across mixed tasks, including follow-ups without context. It does not establish price parsing or ranking quality.
+
+## Normalized keyword search
+
+With the same exact-set check, seven of eighteen queries matched. Q13 now finds FS029 because “aviators” maps to “aviator”. The scan and index return identical ordered results on all 22 queries. The gain comes from normalization. No latency comparison has been made.

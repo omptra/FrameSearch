@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from search import CATALOGUE, search, tokenize
+from search import CATALOGUE, build_index, indexed_search, search, tokenize
 
 
 class KeywordTests(unittest.TestCase):
@@ -25,3 +25,21 @@ class KeywordTests(unittest.TestCase):
         for query in ("", "!!!", "frames", "round <2000", "round without black"):
             with self.subTest(query=query):
                 self.assertEqual(search(self.products, query), [])
+
+    def test_plural_and_singular(self):
+        index = build_index(self.products)
+        for query in ("silver aviator", "Silver AVIATORS", "aviators silver silver"):
+            matches = indexed_search(self.products, index, query)
+            self.assertEqual([p["id"] for p in matches], ["FS029"])
+        self.assertEqual(tokenize("rimless"), {"rimless"})
+
+    def test_index_matches_scan_across_repeated_lookups(self):
+        index = build_index(self.products)
+        cases = json.loads(CATALOGUE.with_name("queries.json").read_text())
+        queries = [case["query"] for case in cases]
+        queries.extend(["", "pink rimless", "pink cat-eyes", "brown unknown",
+                        "brown round", "round", "brown", "silver", "aviator"])
+        for query in queries:
+            with self.subTest(query=query):
+                self.assertEqual(indexed_search(self.products, index, query),
+                                 search(self.products, query))

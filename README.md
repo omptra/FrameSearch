@@ -31,4 +31,4 @@ python search.py brown round
 python search.py "cat-eye pink"
 ```
 
-The scan requires every distinct keyword, skips unavailable items and preserves catalogue order. It ignores “frame”, “frames” and “glasses”. Try “silver aviators” and “silver aviator” to see where exact word matching fails. Use descriptive keywords only. The baseline rejects digits and common exclusions and has no general constraint parser.
+The indexed search requires every distinct keyword, skips unavailable items and preserves catalogue order. It ignores “frame”, “frames” and “glasses”. Run `python search.py --explain "silver aviators"` to see which IDs match each word. A small alias table maps known plurals to the same tokens as their singular forms. Use descriptive keywords only. The baseline rejects digits and common exclusions and has no general constraint parser.

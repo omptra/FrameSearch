@@ -19,3 +19,9 @@ A missing shade means unspecified. Never infer a precise transparency percentage
 Read JSON into memory. Parse the query into mandatory conditions, preferences and remaining terms. Determine eligibility independently of textual relevance. Rank eligible candidates and expose which fields matched. Keep evaluation annotations outside the search input.
 
 A linear scan is easy to inspect for 50 products. Compare an inverted index against that reference before introducing database or vector infrastructure.
+
+## Inverted index
+
+The CLI builds an in-memory map from normalized terms to sets of available catalogue positions. It intersects the smallest sets first and sorts the surviving positions to restore catalogue order. The reference scan shares the tokenizer and eligibility rules. Both methods require every query keyword.
+
+Reuse the index only with the same unchanged product list. Rebuild after edits, reordering or stock changes. Each CLI invocation pays the build cost, so repeated lookups in one process are the useful case for future timing comparisons.
