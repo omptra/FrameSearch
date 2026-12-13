@@ -12,4 +12,8 @@ The tests independently compare annotated constraints with catalogue fields. The
 
 Count hard violations per returned item and report empty answers separately to catch an engine that returns nothing. For fully judged nonempty queries, measure precision and recall at five, plus reciprocal rank of the first relevant result. Add NDCG at five for graded relevance. Record median and p95 query times with hardware, warmup and repetition counts.
 
-Freeze catalogue and query versions across keyword, semantic and hybrid runs. Add unseen queries before making generalization claims. The synthetic catalogue repeats wording and associates particular materials with shapes, which can make retrieval look easier than it is. No search scores have been measured.
+Freeze catalogue and query versions across keyword, semantic and hybrid runs. Add unseen queries before making generalization claims. The synthetic catalogue repeats wording and associates particular materials with shapes, which can make retrieval look easier than it is.
+
+## First keyword scan
+
+Passing each raw query Q01–Q18 independently to search and comparing unordered ID sets yielded six exact sets. Q05, Q11, Q12 and Q16 returned the expected products. Q06 and Q07 matched empty sets, but Q07 only did so because digits are unsupported. This is a diagnostic across mixed tasks, including follow-ups without context. It does not establish price parsing or ranking quality.

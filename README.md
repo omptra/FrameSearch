@@ -10,7 +10,7 @@ With Python 3.10 or newer, run from the project root.
 python3 -m unittest discover -s tests -v
 ```
 
-No packages, credentials or model downloads are required. The tests check data consistency. There is no search engine yet.
+No packages, credentials or model downloads are required. The tests check data consistency. Separate keyword tests exercise the linear scan.
 
 ## Try a boundary case
 
@@ -21,3 +21,14 @@ All 50 products are fictional. The 22 examples include follow-ups, unavailable p
 - [Product schema and design](docs/ARCHITECTURE.md)
 - [Evaluation methodology](docs/EVALUATION.md)
 - [Development roadmap](docs/ROADMAP.md)
+
+## Run the keyword baseline
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python search.py brown round
+python search.py "cat-eye pink"
+```
+
+The scan requires every distinct keyword, skips unavailable items and preserves catalogue order. It ignores “frame”, “frames” and “glasses”. Try “silver aviators” and “silver aviator” to see where exact word matching fails. Use descriptive keywords only. The baseline rejects digits and common exclusions and has no general constraint parser.
