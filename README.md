@@ -62,4 +62,13 @@ python search.py --explain "round under ₹2,000"
 python search.py --rank bm25 "round up to ₹2,000"
 ```
 
-End the query with one whole-rupee cap. “Under” and “below” exclude the limit. “Up to” and “₹2,000 or less” include it. All ranking modes filter before scoring. Price-only queries keep catalogue order. Weight limits, ranges and conversational changes are unsupported.
+End the query with one whole-rupee cap. “Under” and “below” exclude the limit. “Up to” and “₹2,000 or less” include it. All ranking modes filter before scoring. Price-only queries keep catalogue order. Ranges and conversational changes are unsupported.
+
+## Combine attributes
+
+```sh
+python search.py --explain "titanium under 13 grams and under ₹1500 without black"
+python search.py "gold accents on green frames"
+```
+
+Add one trailing weight limit (g or grams), one price cap and one color exclusion in any order. “Under” and “below” are strict. “Up to” includes the boundary. Exclusions check both colors. The accents pattern specifies which color goes where. Rectangular and rectangle match the same keyword, as do gray and grey.

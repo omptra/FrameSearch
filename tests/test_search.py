@@ -23,7 +23,7 @@ class KeywordTests(unittest.TestCase):
         self.assertFalse(search(self.products, "pink rimless"))
 
     def test_empty_and_unsupported(self):
-        for query in ("", "!!!", "frames", "round <2000", "round without black"):
+        for query in ("", "!!!", "frames", "round <2000", "round without"):
             with self.subTest(query=query):
                 self.assertEqual(search(self.products, query), [])
 
@@ -59,7 +59,7 @@ class KeywordTests(unittest.TestCase):
         self.assertEqual([p["id"] for p, _ in ranked], ["FS001", "FS039"])
         for _, score in ranked:
             self.assertAlmostEqual(score, 5 * math.log(45 / 9))
-        for query in ("", "round unknown", "round under 2000 grams"):
+        for query in ("", "round unknown", "round under 2000 kg"):
             self.assertEqual(rank_tfidf(self.products, index, query), [])
 
     def test_ranking_preserves_candidates(self):
@@ -120,5 +120,24 @@ class KeywordTests(unittest.TestCase):
         expected = [p for p in self.products if p["available"] and p["price_inr"] == 999]
         for query in ("under 1000", "up to Rs. 999", "₹999 or less"):
             self.assertEqual(indexed_search(self.products, index, query), expected)
-        for query in ("under 1,00", "under 13 grams", "under 1000.50", "under 1500 under 2000"):
+        for query in ("under 1,00", "under 13 kilograms", "under 1000.50", "under 1500 under 2000"):
             self.assertEqual(indexed_search(self.products, index, query), [])
+
+    def test_attribute_cases(self):
+        index = build_index(self.products)
+        for case in json.loads(CATALOGUE.with_name("queries.json").read_text()):
+            if case["id"] in {"Q08", "Q09", "Q10", "Q15", "Q17"}:
+                with self.subTest(query=case["query"]):
+                    hits = indexed_search(self.products, index, case["query"])
+                    self.assertCountEqual([p["id"] for p in hits], case["relevant_ids"])
+
+    def test_combined_filters(self):
+        index = build_index(self.products)
+        for query in ("titanium up to 12.5g and under ₹1500 without black",
+                      "titanium without black under 1500 below 13 grams"):
+            self.assertEqual([p["id"] for p in indexed_search(self.products, index, query)],
+                             ["FS013"])
+        self.assertFalse(search(self.products, "round under 10.5g"))
+        self.assertEqual(len(search(self.products, "round up to 10.5g")), 1)
+        self.assertFalse(search(self.products, "green accents on gold frames"))
+        self.assertEqual(search(self.products, "gray"), search(self.products, "grey"))

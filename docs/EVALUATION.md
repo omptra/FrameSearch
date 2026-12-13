@@ -54,3 +54,7 @@ Catalogue order scored 0.771 mean NDCG@5. Both rankers scored 1.000. Primary col
 ## Price caps
 
 The raw Q01–Q18 comparison now matches 11 exact sets. Q01, Q02, Q14 and Q18 gained correct results. Q07 now applies the strict cap and still returns no matches. The price parser supports one trailing whole-rupee cap.
+
+## Attribute filters
+
+The raw Q01–Q18 comparison matches 16 exact sets after adding gram limits, exclusions, accent roles and aliases. Q03 and Q04 require prior context. This measures coverage on development examples only.

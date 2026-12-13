@@ -13,7 +13,8 @@ FIELDS = ("name", "description", "brand", "shape", "primary_color",
 
 
 # Explicit aliases avoid accidentally stripping the final s from "rimless".
-ALIASES = {"aviators": "aviator", "rectangles": "rectangle", "squares": "square",
+ALIASES = {"rectangular": "rectangle", "gray": "grey", "hexagon": "hexagonal",
+           "aviators": "aviator", "rectangles": "rectangle", "squares": "square",
            "ovals": "oval", "hexagons": "hexagonal", "eyes": "eye", "frames": "frame"}
 Index = dict[str, set[int]]
 
@@ -33,10 +34,26 @@ class Query:
     terms: set[str]
     max_inr: int | None = None
 
+    max_grams: float | None = None
+    inclusive_weight: bool = False
+    excluded: str | None = None
+    accent: str | None = None
+    primary: str | None = None
+
+    def has_filters(self) -> bool:
+        return any(v is not None for v in (self.max_inr, self.max_grams, self.excluded, self.accent))
+
     def accepts(self, product: dict) -> bool:
-        return product["available"] and (
-            self.max_inr is None or product["price_inr"] <= self.max_inr
-        )
+        if not product["available"] or (self.max_inr is not None and product["price_inr"] > self.max_inr):
+            return False
+        if self.max_grams is not None:
+            weight = product["weight_grams"]
+            if weight > self.max_grams or (weight == self.max_grams and not self.inclusive_weight):
+                return False
+        colors = (product["primary_color"], product["secondary_color"])
+        if self.excluded and self.excluded in colors:
+            return False
+        return not self.accent or colors == (self.primary, self.accent)
 
 
 AMOUNT = r"(?:₹|rs\.?|inr)?\s*(\d{1,3}(?:,\d{3})+|\d{1,9})(?:\s+rupees)?"
@@ -44,23 +61,45 @@ CAP = re.compile(r"\b(under|below|up\s+to)\s+" + AMOUNT + r"$")
 OR_LESS = re.compile(r"(?:^|\s)(?:for\s+)?" + AMOUNT + r"\s+or\s+less$")
 
 
+WEIGHT = re.compile(r"\b(under|below|up\s+to)\s+(\d{1,6}(?:\.\d+)?)\s*(?:g|grams?)$")
+COLOR = r"(black|blue|brown|gold|green|grey|gray|pink|red|silver)"
+EXCLUSION = re.compile(r"\b(?:no|without|exclude|not)\s+" + COLOR + r"(?:\s+anywhere)?$")
+ACCENT = re.compile(r"\b" + COLOR + r"\s+accents?\s+on\s+" + COLOR + r"\b")
+
+
 def parse_query(query: str) -> Query:
     text = query.casefold().strip()
-    cap = CAP.search(text)
-    match = cap or OR_LESS.search(text)
-    maximum = None
-    if match:
-        amount = match.groups()[-1].replace(",", "")
-        if len(amount) > 9:
-            return Query(set())
-        # Catalogue prices are whole rupees, so under 2000 means at most 1999.
-        strict = cap is not None and cap[1] in {"under", "below"}
-        maximum = int(amount) - int(strict)
-        text = text[:match.start()]
-    terms = tokenize(text) - {"frame", "glasses", "anything"}
-    if re.search(r"[\d₹<>]", text) or terms & {"no", "not", "without", "exclude"}:
+    parsed = Query(set())
+    # Consume one suffix at a time so filters can appear in either order.
+    while text:
+        if match := WEIGHT.search(text):
+            if parsed.max_grams is not None:
+                return Query(set())
+            parsed.max_grams = float(match[2])
+            parsed.inclusive_weight = match[1].startswith("up")
+        elif match := EXCLUSION.search(text):
+            if parsed.excluded:
+                return Query(set())
+            parsed.excluded = ALIASES.get(match[1], match[1])
+        elif match := CAP.search(text) or OR_LESS.search(text):
+            amount = match.groups()[-1].replace(",", "")
+            if parsed.max_inr is not None or len(amount) > 9:
+                return Query(set())
+            strict = match[1] in {"under", "below"}
+            parsed.max_inr = int(amount) - int(strict)
+        else:
+            break
+        text = text[:match.start()].rstrip(" ,")
+        text = re.sub(r"\band$", "", text).rstrip(" ,")
+
+    if match := ACCENT.search(text):
+        parsed.accent = ALIASES.get(match[1], match[1])
+        parsed.primary = ALIASES.get(match[2], match[2])
+        text = ACCENT.sub(r"\1 \2", text, count=1)
+    parsed.terms = tokenize(text) - {"frame", "glasses", "anything", "in"}
+    if re.search(r"[\d₹<>]", text) or parsed.terms & {"no", "not", "without", "exclude"}:
         return Query(set())
-    return Query(terms, maximum)
+    return parsed
 
 
 def product_tokens(product: dict) -> list[str]:
@@ -70,7 +109,7 @@ def product_tokens(product: dict) -> list[str]:
 def search(products: list[dict], query: str) -> list[dict]:
     """Reference scan for checking the index."""
     parsed = parse_query(query)
-    if not parsed.terms and parsed.max_inr is None:
+    if not parsed.terms and not parsed.has_filters():
         return []
     return [p for p in products if parsed.accepts(p) and parsed.terms <= set(product_tokens(p))]
 
@@ -88,7 +127,7 @@ def build_index(products: list[dict]) -> Index:
 def indexed_search(products: list[dict], index: Index, query: str) -> list[dict]:
     parsed = parse_query(query)
     if not parsed.terms:
-        return [] if parsed.max_inr is None else [p for p in products if parsed.accepts(p)]
+        return [] if not parsed.has_filters() else [p for p in products if parsed.accepts(p)]
     postings = [index.get(term, set()) for term in parsed.terms]
     postings.sort(key=len)
     # intersection creates a new set, preserving the index for future queries.
@@ -159,6 +198,13 @@ def main() -> None:
         parsed = parse_query(query)
         if parsed.max_inr is not None:
             print(f"Maximum price: ₹{parsed.max_inr}")
+        if parsed.max_grams is not None:
+            operator = "<=" if parsed.inclusive_weight else "<"
+            print(f"Weight: {operator} {parsed.max_grams:g} g")
+        if parsed.excluded:
+            print(f"Exclude primary or accent: {parsed.excluded}")
+        if parsed.accent:
+            print(f"Primary: {parsed.primary}, accent: {parsed.accent}")
         for term in sorted(parsed.terms):
             ids = [products[i]["id"] for i in sorted(index.get(term, set()))]
             print(f"{term}: {', '.join(ids) or '(none)'}")
@@ -177,7 +223,7 @@ def main() -> None:
         print("No matches or unsupported query.")
     for item, score in results:
         prefix = "" if score is None else f"{score:.3f}  "
-        print(f"{prefix}{item['id']}  {item['name']}  {item['description']}  ₹{item['price_inr']}")
+        print(f"{prefix}{item['id']}  {item['name']}  {item['description']}  ₹{item['price_inr']}  {item['weight_grams']}g")
 
 
 if __name__ == "__main__":
