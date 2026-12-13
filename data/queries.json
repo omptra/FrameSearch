@@ -1,0 +1,346 @@
+[
+  {
+    "id": "Q01",
+    "query": "Round frames under ₹2,000",
+    "previous": null,
+    "required": {
+      "available": true,
+      "shape": "round",
+      "price_lt": 2000
+    },
+    "relevant_ids": [
+      "FS001",
+      "FS002",
+      "FS038",
+      "FS039",
+      "FS040"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q02",
+    "query": "Round frames up to ₹2,000",
+    "previous": null,
+    "required": {
+      "available": true,
+      "shape": "round",
+      "price_lte": 2000
+    },
+    "relevant_ids": [
+      "FS001",
+      "FS002",
+      "FS003",
+      "FS038",
+      "FS039",
+      "FS040"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q03",
+    "query": "Only black ones now",
+    "previous": "Q02",
+    "required": {
+      "available": true,
+      "shape": "round",
+      "price_lte": 2000,
+      "primary_color": "black"
+    },
+    "relevant_ids": [
+      "FS002"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q04",
+    "query": "Actually raise the budget to ₹2,500",
+    "previous": "Q03",
+    "required": {
+      "available": true,
+      "shape": "round",
+      "price_lte": 2500,
+      "primary_color": "black"
+    },
+    "relevant_ids": [
+      "FS002",
+      "FS036"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q05",
+    "query": "Rimless frames",
+    "previous": null,
+    "required": {
+      "available": true,
+      "rim_type": "rimless"
+    },
+    "relevant_ids": [
+      "FS012",
+      "FS013",
+      "FS014",
+      "FS015"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q06",
+    "query": "Pink rimless frames",
+    "previous": null,
+    "required": {
+      "available": true,
+      "primary_color": "pink",
+      "rim_type": "rimless"
+    },
+    "relevant_ids": [],
+    "preference": null
+  },
+  {
+    "id": "Q07",
+    "query": "Anything below 999 rupees",
+    "previous": null,
+    "required": {
+      "available": true,
+      "price_lt": 999
+    },
+    "relevant_ids": [],
+    "preference": null
+  },
+  {
+    "id": "Q08",
+    "query": "Titanium frames under 13 grams",
+    "previous": null,
+    "required": {
+      "available": true,
+      "material": "titanium",
+      "weight_lt": 13
+    },
+    "relevant_ids": [
+      "FS013",
+      "FS015",
+      "FS036",
+      "FS039"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q09",
+    "query": "Rectangular frames in plastic",
+    "previous": null,
+    "required": {
+      "available": true,
+      "shape": "rectangle",
+      "material": "plastic"
+    },
+    "relevant_ids": [
+      "FS041",
+      "FS042",
+      "FS043",
+      "FS044",
+      "FS045"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q10",
+    "query": "Cat-eye frames, no green",
+    "previous": null,
+    "required": {
+      "available": true,
+      "shape": "cat_eye",
+      "exclude_color": "green"
+    },
+    "relevant_ids": [
+      "FS021",
+      "FS023",
+      "FS024",
+      "FS025"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q11",
+    "query": "Transparent blue frames",
+    "previous": null,
+    "required": {
+      "available": true,
+      "transparency": "transparent",
+      "primary_color": "blue"
+    },
+    "relevant_ids": [
+      "FS003",
+      "FS021",
+      "FS035"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q12",
+    "query": "Translucent grey frames",
+    "previous": null,
+    "required": {
+      "available": true,
+      "transparency": "translucent",
+      "primary_color": "grey"
+    },
+    "relevant_ids": [
+      "FS024",
+      "FS042"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q13",
+    "query": "Silver aviators",
+    "previous": null,
+    "required": {
+      "available": true,
+      "primary_color": "silver",
+      "shape": "aviator"
+    },
+    "relevant_ids": [
+      "FS029"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q14",
+    "query": "Hexagonal frames below 1800",
+    "previous": null,
+    "required": {
+      "available": true,
+      "shape": "hexagonal",
+      "price_lt": 1800
+    },
+    "relevant_ids": [
+      "FS046",
+      "FS049",
+      "FS050"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q15",
+    "query": "Gold accents on green frames",
+    "previous": null,
+    "required": {
+      "available": true,
+      "primary_color": "green",
+      "secondary_color": "gold"
+    },
+    "relevant_ids": [
+      "FS004",
+      "FS006",
+      "FS020",
+      "FS022",
+      "FS038"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q16",
+    "query": "Rounded square frames",
+    "previous": null,
+    "required": {
+      "available": true,
+      "shape": "rounded_square"
+    },
+    "relevant_ids": [
+      "FS016",
+      "FS017",
+      "FS018",
+      "FS020"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q17",
+    "query": "Round titanium frames without black anywhere",
+    "previous": null,
+    "required": {
+      "available": true,
+      "shape": "round",
+      "material": "titanium",
+      "exclude_color": "black"
+    },
+    "relevant_ids": [
+      "FS037",
+      "FS038",
+      "FS040"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q18",
+    "query": "Half rim frames for ₹1,500 or less",
+    "previous": null,
+    "required": {
+      "available": true,
+      "rim_type": "half_rim",
+      "price_lte": 1500
+    },
+    "relevant_ids": [
+      "FS009",
+      "FS010",
+      "FS050"
+    ],
+    "preference": null
+  },
+  {
+    "id": "Q19",
+    "query": "Something between round and square, preferably brownish, under 2000",
+    "previous": null,
+    "required": {
+      "available": true,
+      "price_lt": 2000
+    },
+    "relevant_ids": [
+      "FS017",
+      "FS001",
+      "FS039"
+    ],
+    "preference": "Prefer rounded square, then round. Favor brown within these shapes."
+  },
+  {
+    "id": "Q20",
+    "query": "Lightweight, slightly transparent dark brown glasses, somewhat round, under ₹2,000",
+    "previous": null,
+    "required": {
+      "available": true,
+      "price_lt": 2000
+    },
+    "relevant_ids": [
+      "FS001",
+      "FS017",
+      "FS039"
+    ],
+    "preference": "Prefer translucent dark brown and round. Allow a lighter opaque round alternative."
+  },
+  {
+    "id": "Q21",
+    "query": "Light oval frames, ideally silver",
+    "previous": null,
+    "required": {
+      "available": true,
+      "shape": "oval"
+    },
+    "relevant_ids": [
+      "FS013",
+      "FS015"
+    ],
+    "preference": "Interpret light as low weight. Favor silver, then the lightest alternative."
+  },
+  {
+    "id": "Q22",
+    "query": "Under 1500, preferably pink",
+    "previous": null,
+    "required": {
+      "available": true,
+      "price_lt": 1500
+    },
+    "relevant_ids": [
+      "FS009"
+    ],
+    "preference": "Pink is desirable but other colors remain eligible."
+  }
+]
